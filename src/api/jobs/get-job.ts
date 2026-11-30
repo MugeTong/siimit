@@ -41,7 +41,7 @@ type GetJobResponse = ServiceResponse<{
     finished_at?: string;
     running_time_ms?: string;
     command: string;
-    max_run_time_ms?: string;
+    max_running_time_ms?: string;
 }>;
 
 export async function getJob(jobId: string): Promise<JobResult> {
@@ -88,8 +88,8 @@ export async function getJob(jobId: string): Promise<JobResult> {
         nodeCount: payload.Result.framework_config[0]!.instance_count,
         createdAt: Number(payload.Result.created_at),
         finishedAt: payload.Result.finished_at ? Number(payload.Result.finished_at) : undefined,
-        maxRunSeconds: payload.Result.max_run_time_ms
-            ? Math.floor(Number(payload.Result.max_run_time_ms) / 1000)
+        maxRunSeconds: payload.Result.max_running_time_ms
+            ? Math.floor(Number(payload.Result.max_running_time_ms) / 1000)
             : undefined,
         command: payload.Result.command,
     };

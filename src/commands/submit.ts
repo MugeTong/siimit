@@ -39,9 +39,6 @@ async function submitHandler(self: Command): Promise<void> {
     if (!Number.isInteger(nodesOption.value) || nodesOption.value <= 0) {
         throw new Error("Invalid value for --nodes: must be a positive integer");
     }
-    if (nodesOption.value > 1 && gpusOption.value !== 8) {
-        throw new Error("Set --nodes > 1 is only allowed when --gpus=8");
-    }
 
     const quotaMap: Record<number, string> = await groupsApi.getQuotaMap(
         groupIdOption.value,

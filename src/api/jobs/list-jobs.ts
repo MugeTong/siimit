@@ -39,7 +39,7 @@ type JobApiMetadata = {
     finished_at?: string;
     running_time_ms?: string;
     command: string;
-    max_run_time_ms?: string;
+    max_running_time_ms?: string;
 };
 
 type ListJobsResponse = ServiceResponse<{
@@ -105,8 +105,8 @@ export async function listJobs(params: ListJobParams): Promise<Array<JobMetadata
         nodeCount: job.framework_config[0]!.instance_count,
         createdAt: Number(job.created_at),
         finishedAt: job.finished_at ? Number(job.finished_at) : undefined,
-        maxRunSeconds: job.max_run_time_ms
-            ? Math.floor(Number(job.max_run_time_ms) / 1000)
+        maxRunSeconds: job.max_running_time_ms
+            ? Math.floor(Number(job.max_running_time_ms) / 1000)
             : undefined,
         command: job.command,
     }));
