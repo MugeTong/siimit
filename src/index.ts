@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { Command, Ref } from "@/utils";
+import { Command } from "@/utils";
 import { commands } from "@/commands";
 
 import packageJson from "../package.json" with { type: "json" };

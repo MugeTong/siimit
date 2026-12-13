@@ -4,8 +4,9 @@ import { listJobInstances } from "./list-job-instances";
 import { fetchWithTimeout } from "@/utils";
 
 type JobEvents = Array<{
-    message: string;
     timestamp: number;
+    reason: string;
+    message: string;
 }>;
 
 type JobEventsResponse = ServiceResponse<{
@@ -18,16 +19,15 @@ type JobEventsResponse = ServiceResponse<{
     total: number;
 }>;
 
-export async function listJobEvents(params: {
-    jobId: string;
-    order: "descend" | "ascend";
-    limit?: number;
-}): Promise<JobEvents> {
-    const instances = (await listJobInstances(params.jobId)).map((instance) => instance.name);
+export async function listJobEvents(jobId: string): Promise<JobEvents> {
+    const instances = (await listJobInstances(jobId)).map((instance) => instance.name);
+    if (instances.length === 0) {
+        return [];
+    }
 
     const token = await authStorage.load();
     const endpoint = await discoveryStorage.load("train");
-    const { baseUrl, workspaceId } = await confStorage.load();
+    const { baseUrl } = await confStorage.load();
     const url = new URL(endpoint, baseUrl);
     url.searchParams.set("Action", "ListJobEvents");
     const response = await fetchWithTimeout(url, {
@@ -37,12 +37,12 @@ export async function listJobEvents(params: {
             "x-inspire-client-source": "inspire-cli/5294f02",
         },
         body: JSON.stringify({
-            page_size: params.limit ?? 20,
+            page_size: 50,
             filter: {
                 object_type: "instance",
                 object_ids: instances,
             },
-            sorter: [{ field: "last_timestamp", sort: params.order }],
+            sorter: [{ field: "last_timestamp", sort: "descend" }],
         }),
         method: "POST",
     });
@@ -59,7 +59,8 @@ export async function listJobEvents(params: {
     }
 
     return payload.Result.events.map((event) => ({
-        message: event.message,
         timestamp: Number(event.last_timestamp),
+        reason: event.reason,
+        message: event.message,
     }));
 }

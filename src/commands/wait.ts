@@ -20,8 +20,8 @@ async function waitHandler(self: Command) {
     }
 
     const timeoutDuration = parseDuration(timeoutOption.value);
-    if (!Number.isFinite(timeoutDuration) || timeoutDuration <= 0) {
-        throw new Error("Timeout duration must be a positive finite value");
+    if (timeoutDuration <= 0) {
+        throw new Error("Timeout duration must be greater than 0");
     }
 
     const statusMap: Record<WaitForStatus, readonly JobStatus[]> = {
@@ -32,17 +32,12 @@ async function waitHandler(self: Command) {
     const deadline = Date.now() + timeoutDuration * 1000;
 
     let checkInterval = 5000;
-    let data;
-    while (true) {
-        data = await jobsApi.getJob(jobId.value);
-        if (targetStatuses.includes(data.status)) {
-            break;
-        }
-
+    let data = await jobsApi.getJob(jobId.value);
+    while (!targetStatuses.includes(data.status)) {
         const remaining = deadline - Date.now();
         if (remaining <= 0) {
             throw new Error(
-                `Timeout reached at ${timestamp2date(deadline)}.\n` +
+                `Timeout reached at ${timestamp2date(Date.now())}.\n` +
                     `Current status is '${data.status}'.`,
             );
         }
@@ -51,6 +46,7 @@ async function waitHandler(self: Command) {
         await sleep(Math.min(delay, remaining));
 
         checkInterval = Math.min(checkInterval * 2, 120000);
+        data = await jobsApi.getJob(jobId.value);
     }
 
     // Handle the results for better display
@@ -64,10 +60,9 @@ async function waitHandler(self: Command) {
     // Output the results
     prettyPrint(result, jsonFlag.value, [
         "jobId",
-        "name",
+        "jobName",
         "status",
         "priority",
-        "groupName",
         "createdAt",
         "finishedAt",
     ]);
@@ -95,7 +90,7 @@ waitCommand.setOption(timeoutOption, {
     name: "timeout",
     required: true,
     valueName: "duration",
-    description: "timeout duration (e.g. 1m, 2h, 3d)",
+    description: "timeout duration (e.g. 10m, 5h, 2d, 1h30m)",
 });
 
 waitCommand.setFlag(jsonFlag, {

@@ -1,4 +1,5 @@
 import { deleteCommand } from "./delete";
+import { eventsCommand } from "./events";
 import { getCommand } from "./get";
 import { groupsCommand } from "./groups";
 import { imagesCommand } from "./images";
@@ -22,6 +23,7 @@ export const commands = [
     getCommand,
     stopCommand,
     deleteCommand,
+    eventsCommand,
     logsCommand,
     waitCommand,
 ];

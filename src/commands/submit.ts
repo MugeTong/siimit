@@ -1,5 +1,4 @@
 import { Command, Ref } from "@/utils";
-import fs from "fs";
 import { groupsApi, jobsApi } from "@/api";
 import { PRIORITIES, type Priority, toPriorityNumber } from "@/types";
 import { parseDuration, prettyPrint } from "@/utils";
@@ -21,6 +20,12 @@ async function submitHandler(self: Command): Promise<void> {
     // Validation of parameters
     if (!PRIORITIES.includes(priorityOption.value)) {
         throw new Error("Invalid priority value");
+    }
+
+    if (!/^[a-zA-Z0-9-_:\.]+$/i.test(imageNameOption.value)) {
+        throw new Error(
+            `Invalid image name. Expected format: name:tag, got ${imageNameOption.value}`,
+        );
     }
 
     if (commandOption.value.trim() === "") {
@@ -57,7 +62,17 @@ async function submitHandler(self: Command): Promise<void> {
     // Handle dry-run output if --yes flag is not set
     if (!yesFlag.value) {
         if (jsonFlag.value) {
-            console.log(JSON.stringify({ validated: true, submitted: false }, null, 2));
+            console.log(
+                JSON.stringify(
+                    {
+                        validated: true,
+                        submitted: false,
+                        message: "Pass --yes flag to confirm submission.",
+                    },
+                    null,
+                    2,
+                ),
+            );
         } else {
             console.log(
                 "Parameters validated successfully. Use the --yes flag to confirm submission.",
@@ -93,7 +108,9 @@ async function submitHandler(self: Command): Promise<void> {
 const submitCommand = new Command({
     name: "submit",
     short: "submit a job",
-    long: "Submit a job with the specified parameters.",
+    long: `Submit a job with the specified parameters.
+
+High-priority jobs can preempt low-priority jobs.`,
     aliases: ["create"],
     run: submitHandler,
 });
@@ -111,7 +128,7 @@ submitCommand.setOption(projectIdOption, {
 submitCommand.setOption(imageNameOption, {
     name: "image",
     required: true,
-    valueName: "name:version",
+    valueName: "name:tag",
     description: "name of the image to use",
 });
 submitCommand.setOption(groupIdOption, {
@@ -142,7 +159,7 @@ submitCommand.setOption(maxRunTimeOption, {
     name: "max-run-time",
     required: true,
     valueName: "duration",
-    description: "maximum time to run (e.g. 1m, 2h, 3d)",
+    description: "maximum time to run (e.g. 10m, 5h, 2d, 1h30m)",
 });
 submitCommand.setOption(nodesOption, {
     name: "nodes",

@@ -35,6 +35,7 @@ list        查看任务列表
 get         查看单个任务信息
 stop        停止任务
 delete      删除任务记录
+events      查看任务调度事件
 logs        打印任务日志
 wait        等待任务达到指定状态
 ```

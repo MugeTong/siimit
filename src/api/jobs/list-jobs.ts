@@ -16,6 +16,7 @@ type JobMetadata = {
     nodeCount: number;
     createdAt: number;
     finishedAt?: number;
+    maxRunSeconds?: number;
     command: string;
 };
 
@@ -51,6 +52,7 @@ type ListJobParams = {
     keyword?: string;
     status?: JobStatus;
     limit?: number;
+    offset?: number;
 };
 
 function toApiStatus(status: JobStatus): JobApiStatus {
@@ -67,6 +69,8 @@ export async function listJobs(params: ListJobParams): Promise<Array<JobMetadata
     const { baseUrl, workspaceId } = await confStorage.load();
     const url = new URL(endpoint, baseUrl);
     url.searchParams.set("Action", "ListJobs");
+    const limit = params.limit ?? 10;
+    const offset = params.offset ?? 0;
     const response = await fetchWithTimeout(url, {
         headers: {
             Accept: "application/json",
@@ -74,7 +78,7 @@ export async function listJobs(params: ListJobParams): Promise<Array<JobMetadata
             "x-inspire-client-source": "inspire-cli/5294f02",
         },
         body: JSON.stringify({
-            page_size: params.limit ?? 10,
+            page_size: limit + offset,
             page_number: 1,
             keyword: params.keyword,
             status: params.status ? toApiStatus(params.status) : undefined,
@@ -93,7 +97,7 @@ export async function listJobs(params: ListJobParams): Promise<Array<JobMetadata
         throw new Error(`API Error: ${errorCode} - ${errorMessage}`);
     }
 
-    return payload.Result.jobs.map((job) => ({
+    return payload.Result.jobs.slice(offset, offset + limit).map((job) => ({
         jobId: job.job_id,
         jobName: job.name,
         status: fromApiStatus(job.status),

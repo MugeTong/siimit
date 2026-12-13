@@ -4,8 +4,8 @@ import { listJobInstances } from "./list-job-instances";
 import { fetchWithTimeout } from "@/utils";
 
 type JobLogs = Array<{
-    message: string;
     timestamp: number;
+    message: string;
 }>;
 
 type JobLogsResponse = ServiceResponse<{
@@ -23,14 +23,18 @@ type JobLogsResponse = ServiceResponse<{
 
 export async function getJobLogs(params: {
     jobId: string;
-    order: "descend" | "ascend";
+    direction: "forward" | "backward";
     limit?: number;
 }): Promise<JobLogs> {
     const instances = (await listJobInstances(params.jobId)).map((instance) => instance.name);
+    if (instances.length === 0) {
+        return [];
+    }
 
+    const sort = params.direction === "forward" ? "ascend" : "descend";
     const token = await authStorage.load();
     const endpoint = await discoveryStorage.load("train");
-    const { baseUrl, workspaceId } = await confStorage.load();
+    const { baseUrl } = await confStorage.load();
     const url = new URL(endpoint, baseUrl);
     url.searchParams.set("Action", "GetJobLog");
     const response = await fetchWithTimeout(url, {
@@ -40,13 +44,13 @@ export async function getJobLogs(params: {
             "x-inspire-client-source": "inspire-cli/5294f02",
         },
         body: JSON.stringify({
-            page_size: params.limit ?? 20,
+            page_size: params.limit ?? 10,
             filter: {
                 podNames: instances,
             },
             sorter: [
-                { field: "time", sort: params.order },
-                { field: "log-id.keyword", sort: params.order },
+                { field: "time", sort },
+                { field: "log-id.keyword", sort },
             ],
         }),
         method: "POST",
@@ -64,7 +68,7 @@ export async function getJobLogs(params: {
     }
 
     return payload.Result.logs.map((log) => ({
-        message: log.message,
         timestamp: Number(log.timestamp_ms),
+        message: log.message,
     }));
 }

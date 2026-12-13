@@ -1,68 +1,59 @@
 import { Command, Ref, timestamp2date } from "@/utils";
 import { jobsApi } from "@/api";
 
-const jobId = new Ref("");
+const jobId = new Ref<string>("");
 
-const typeOption = new Ref<LogType>("all");
-const orderOption = new Ref<LogOrder>("descend");
-const limitOption = new Ref(-1);
+const orderOption = new Ref<LogOrder>("ascend");
+const limitOption = new Ref<number>(10);
 
-const jsonFlag = new Ref(false);
+const jsonFlag = new Ref<boolean>(false);
+const headFlag = new Ref<boolean>(false);
 
-const validTypes = ["job", "event", "all"] as const;
 const validOrders = ["ascend", "descend"] as const;
-
-type LogType = (typeof validTypes)[number];
 type LogOrder = (typeof validOrders)[number];
 
 async function logsHandler(self: Command): Promise<void> {
-    if (!["all", "job", "event"].includes(typeOption.value)) {
-        throw new Error(
-            `Invalid log type: '${typeOption.value}'. Valid types are: ${validTypes.join(", ")}`,
-        );
-    }
-
-    if (!Number.isInteger(limitOption.value) || limitOption.value < 1) {
-        throw new Error("Log limit must be a positive integer");
-    }
-
     if (!validOrders.includes(orderOption.value)) {
         throw new Error("Log order must be either 'ascend' or 'descend'");
     }
+    if (!Number.isInteger(limitOption.value) || limitOption.value <= 0) {
+        throw new Error("Limit must be a positive integer");
+    }
 
-    const params = {
+    if (jobId.value === "!" || jobId.value === "^") {
+        const [latestJob] = await jobsApi.listJobs({ limit: 1, offset: 0 });
+        if (latestJob) {
+            jobId.value = latestJob.jobId;
+            if (!jsonFlag.value) {
+                console.log(`Fetching details for the latest job with ID: ${jobId.value}`);
+            }
+        } else {
+            console.log("No jobs found.");
+            return;
+        }
+    }
+
+    const logs = await jobsApi.getJobLogs({
         jobId: jobId.value,
-        order: orderOption.value,
         limit: limitOption.value,
-    };
-    const fetchMap = {
-        job: jobsApi.getJobLogs,
-        event: jobsApi.listJobEvents,
-    };
-
-    const fetchers =
-        typeOption.value === "all" ? Object.values(fetchMap) : [fetchMap[typeOption.value]];
-
-    const logs = (await Promise.all(fetchers.map((fetcher) => fetcher(params)))).flat();
-    const direction = orderOption.value === "descend" ? -1 : 1;
-    logs.sort((a, b) => direction * (a.timestamp - b.timestamp));
-
-    // Trancate logs if limit is set
-    if (limitOption.value > 0) {
-        logs.splice(limitOption.value);
+        direction: headFlag.value ? "forward" : "backward",
+    });
+    const fetchedOrder: LogOrder = headFlag.value ? "ascend" : "descend";
+    if (orderOption.value !== fetchedOrder) {
+        logs.reverse();
     }
 
     if (logs.length === 0) {
         logs.push({
-            message: "No logs found for the specified job ID and filters.",
+            message: "No logs found for the specified job ID.",
             timestamp: Date.now(),
         });
     }
 
-    // Handle the logs for bvetter display
+    // Handle the logs for better display
     const results = logs.map((log) => ({
         ...log,
-        timestamp: timestamp2date(log.timestamp, true),
+        timestamp: timestamp2date(log.timestamp),
     }));
 
     if (jsonFlag.value) {
@@ -86,19 +77,11 @@ logsCommand.setPos(jobId, {
     name: "job-id",
 });
 
-logsCommand.setOption(typeOption, {
-    name: "type",
-    required: false,
-    valueName: "type",
-    defaultValue: "all",
-    description: "log category: all, job, event",
-});
-
 logsCommand.setOption(orderOption, {
     name: "order",
     required: false,
     valueName: "order",
-    defaultValue: "descend",
+    defaultValue: "ascend",
     description: "log order: ascend, descend",
 });
 
@@ -106,14 +89,18 @@ logsCommand.setOption(limitOption, {
     name: "limit",
     required: false,
     valueName: "limit",
-    defaultValue: 20,
-    description: "limit the number of logs to display",
+    defaultValue: 10,
+    description: "maximum number of logs to display",
 });
 
 logsCommand.setFlag(jsonFlag, {
     name: "json",
     shortName: "j",
-    description: "output logs in JSON format",
+    description: "output in JSON format",
+});
+logsCommand.setFlag(headFlag, {
+    name: "head",
+    description: "show the earliest logs instead of the latest",
 });
 
 export { logsCommand };
