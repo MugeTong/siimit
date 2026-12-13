@@ -38,8 +38,19 @@ for dep in xz curl; do
 done
 
 PKG_URL="https://github.com/MugeTong/siimit/releases/latest/download/siimit-${OS_NAME}-${ARCH_NAME}.xz"
-PKG_PATH="/tmp/siimit-${OS_NAME}-${ARCH_NAME}.xz"
 INSTALL_DIR="$HOME/.local/bin"
+PKG_PATH=""
+TMP_BIN=""
+
+cleanup() {
+    if [[ -n "$PKG_PATH" ]]; then
+        rm -f "$PKG_PATH"
+    fi
+    if [[ -n "$TMP_BIN" ]]; then
+        rm -f "$TMP_BIN"
+    fi
+}
+trap cleanup EXIT
 
 # Version check
 if command -v siimit >/dev/null 2>&1; then
@@ -66,14 +77,19 @@ fi
 
 # Download and extract the package
 printf "\033[1m\033[36m==>\033[0m\033[1m Downloading Siimit...\033[0m\n"
+PKG_PATH="$(mktemp "${TMPDIR:-/tmp}/siimit-${OS_NAME}-${ARCH_NAME}.XXXXXX")"
 curl -fL --progress-bar -o "$PKG_PATH" "$PKG_URL"
 
-# Extract the package
+# Extract the package atomically into the install directory
 printf "\033[1m\033[36m==>\033[0m\033[1m Extracting Siimit...\033[0m\n"
 mkdir -p "$INSTALL_DIR"
-xz -d -c "$PKG_PATH" > "$INSTALL_DIR/siimit"
-chmod +x "$INSTALL_DIR/siimit"
-rm "$PKG_PATH"
+TMP_BIN="$(mktemp "$INSTALL_DIR/.siimit.XXXXXX")"
+xz -d -c "$PKG_PATH" > "$TMP_BIN"
+chmod +x "$TMP_BIN"
+mv -f "$TMP_BIN" "$INSTALL_DIR/siimit"
+TMP_BIN=""
+rm -f "$PKG_PATH"
+PKG_PATH=""
 printf "\033[1m\033[32m\n✔ Siimit successfully installed!\033[0m\n\n"
 printf "    Version: \033[36m$($INSTALL_DIR/siimit --version | sed -E 's/^.*version[[:space:]]+//')\033[0m\n\n"
 printf "    Location: \033[36m$INSTALL_DIR/siimit\033[0m\n\n"
