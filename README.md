@@ -39,3 +39,18 @@ events      查看任务调度事件
 logs        打印任务日志
 wait        等待任务达到指定状态
 ```
+
+## 环境变量
+
+支持通过环境变量临时覆盖 `~/.config/siimit/config.json` 中的对应配置：
+
+```bash
+SIIMIT_WORKSPACE_ID   覆盖默认工作空间 ID（用于切换工作空间）
+SIIMIT_BASE_URL       覆盖平台接口地址
+```
+
+示例：
+
+```bash
+SIIMIT_WORKSPACE_ID=ws-xxxx siimit projects
+```
