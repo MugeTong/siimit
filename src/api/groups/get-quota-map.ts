@@ -1,6 +1,5 @@
 import { authStorage, discoveryStorage, confStorage } from "@/storage";
 import type { ServiceResponse } from "../types";
-import type { Priority } from "@/types";
 import { fetchWithTimeout } from "@/utils";
 
 type GetQuotaMapResponse = ServiceResponse<{
@@ -12,7 +11,7 @@ type GetQuotaMapResponse = ServiceResponse<{
 
 export async function getQuotaMap(
     groupId: string,
-    priority: Priority,
+    priority: number,
 ): Promise<Record<number, string>> {
     const token = await authStorage.load();
     const endpoint = await discoveryStorage.load("resource-price");
@@ -29,7 +28,7 @@ export async function getQuotaMap(
             logic_compute_group_id: groupId,
             workspace_id: workspaceId,
             schedule_config_type: "SCHEDULE_CONFIG_TYPE_TRAIN",
-            task_priority: priority === "high" ? 4 : 1,
+            task_priority: priority,
         }),
         method: "POST",
     });

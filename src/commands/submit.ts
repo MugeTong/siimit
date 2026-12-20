@@ -1,5 +1,5 @@
 import { Command, Ref } from "@/utils";
-import { groupsApi, jobsApi } from "@/api";
+import { groupsApi, jobsApi, projectsApi } from "@/api";
 import { PRIORITIES, type Priority, toPriorityNumber } from "@/types";
 import { parseDuration, prettyPrint } from "@/utils";
 
@@ -45,9 +45,17 @@ async function submitHandler(self: Command): Promise<void> {
         throw new Error("Invalid value for --nodes: must be a positive integer");
     }
 
+    const projects = await projectsApi.listProjects();
+    const project = projects.find((item) => item.projectId === projectIdOption.value);
+    if (!project) {
+        throw new Error(`Project not found: ${projectIdOption.value}`);
+    }
+
+    const priorityNumber = toPriorityNumber(priorityOption.value, project.maxPriority);
+
     const quotaMap: Record<number, string> = await groupsApi.getQuotaMap(
         groupIdOption.value,
-        priorityOption.value,
+        priorityNumber,
     );
     const selectedQuotaId = quotaMap[gpusOption.value];
     if (!selectedQuotaId) {
@@ -89,7 +97,7 @@ async function submitHandler(self: Command): Promise<void> {
         groupId: groupIdOption.value,
         quotaId: selectedQuotaId,
         shmGi: gpusOption.value * 200,
-        priority: toPriorityNumber(priorityOption.value),
+        priority: priorityNumber,
         command: commandOption.value,
         maxRunSeconds: maxRunTime,
         nodeCount: nodesOption.value,

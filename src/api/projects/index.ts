@@ -8,6 +8,7 @@ type ProjectMetadata = {
     projectId: string;
     projectName: string;
     priority: Priority[];
+    maxPriority: number;
     remain: number;
     myRemain: number;
 };
@@ -60,6 +61,7 @@ async function listProjects(): Promise<Array<ProjectMetadata>> {
         projectId: project.id,
         projectName: project.name,
         priority: checkPriority(Number(project.priority_name)),
+        maxPriority: Number(project.priority_name),
         remain: Number(project.remain_budget),
         myRemain: Number(project.member_remain_budget),
     }));

@@ -32,9 +32,14 @@ export function resolvePriority(value: number): Priority {
     return "high";
 }
 
-export function toPriorityNumber(priority: Priority): number {
+export function toPriorityNumber(priority: Priority, maxPriority: number): number {
     if (priority === "low") {
         return LOW_PRIORITY_LEVEL;
     }
-    return HIGH_PRIORITY_LEVEL;
+    if (!Number.isFinite(maxPriority) || maxPriority < HIGH_PRIORITY_LEVEL) {
+        throw new Error(
+            `High priority is not supported for this project (max priority: ${maxPriority}).`,
+        );
+    }
+    return maxPriority;
 }
